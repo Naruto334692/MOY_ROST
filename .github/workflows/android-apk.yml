@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.upload/MOY_ROST_4_6_0/**'
       - 'MOY_ROST_4_6_0.tar.xz'
       - 'package.json'
       - 'package-lock.json'
@@ -49,7 +50,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Select project source
+      - name: Select and unpack project source
         id: source
         shell: bash
         run: |
@@ -58,9 +59,18 @@ jobs:
             echo "project_dir=$GITHUB_WORKSPACE" >> "$GITHUB_OUTPUT"
             echo "needs_import=false" >> "$GITHUB_OUTPUT"
           else
-            test -f MOY_ROST_4_6_0.tar.xz
+            ARCHIVE="$RUNNER_TEMP/MOY_ROST_4_6_0.tar.xz"
+            if [ -f MOY_ROST_4_6_0.tar.xz ]; then
+              cp MOY_ROST_4_6_0.tar.xz "$ARCHIVE"
+            elif [ -d .upload/MOY_ROST_4_6_0 ]; then
+              cat .upload/MOY_ROST_4_6_0/part-* | base64 --decode > "$ARCHIVE"
+            else
+              echo "No project archive found."
+              exit 1
+            fi
+            xz --test "$ARCHIVE"
             mkdir -p "$RUNNER_TEMP/moyrost-source"
-            tar -xJf MOY_ROST_4_6_0.tar.xz -C "$RUNNER_TEMP/moyrost-source"
+            tar -xJf "$ARCHIVE" -C "$RUNNER_TEMP/moyrost-source"
             PROJECT_DIR="$RUNNER_TEMP/moyrost-source/moyrost_stage46"
             test -f "$PROJECT_DIR/package.json"
             mkdir -p "$PROJECT_DIR/.github/workflows"
@@ -83,7 +93,7 @@ jobs:
           npm run build:web
           npm run build:android
 
-      - name: Install compile SDK declared by Capacitor
+      - name: Install Android SDK platform declared by Capacitor
         working-directory: ${{ steps.source.outputs.project_dir }}
         shell: bash
         run: |
@@ -131,9 +141,11 @@ jobs:
             --exclude='android/' \
             --exclude='artifacts/' \
             "$PROJECT_DIR"/ "$GITHUB_WORKSPACE"/
+          rm -rf "$GITHUB_WORKSPACE/.upload/MOY_ROST_4_6_0"
+          rm -f "$GITHUB_WORKSPACE/MOY_ROST_4_6_0.tar.xz"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- . ':!MOY_ROST_4_6_0.tar.xz'
+          git add -A
           if ! git diff --cached --quiet; then
             git commit -m "Import МОЙ РОСТ 4.6.0 Android source"
             git push origin HEAD:main
