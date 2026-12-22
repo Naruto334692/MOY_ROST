@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'MOY_ROST_4_6_0.tar.xz'
+      - '.upload/MOY_ROST_4_6_0/part-*'
 
 permissions:
   contents: write
