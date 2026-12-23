@@ -82,6 +82,22 @@ jobs:
           npm run build:web
           npm run build:android
 
+      - name: Verify Capacitor 9 Gradle wrapper
+        working-directory: ${{ steps.source.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          WRAPPER="android/gradle/wrapper/gradle-wrapper.properties"
+          test -f "$WRAPPER"
+          GRADLE_URL="$(sed -n 's/^distributionUrl=//p' "$WRAPPER")"
+          if [[ "$GRADLE_URL" != *"gradle-9.8.2-all.zip" ]]; then
+            echo "Expected Capacitor 9 Gradle 9.8.2 wrapper, got: $GRADLE_URL"
+            exit 1
+          fi
+          echo "Gradle wrapper: $GRADLE_URL"
+          java -version
+          chmod +x android/gradlew
+          android/gradlew --version
       - name: Install Android SDK platform declared by Capacitor
         working-directory: ${{ steps.source.outputs.project_dir }}
         shell: bash
@@ -92,7 +108,17 @@ jobs:
             echo "Could not read compileSdkVersion from android/variables.gradle"
             exit 1
           fi
+          # sdkmanager may close stdin after accepting all licenses; preserve its
+          # exit code without allowing `yes` to fail the pipeline on SIGPIPE.
+          set +e
           yes | sdkmanager --licenses >/dev/null
+          pipeline_status=("${PIPESTATUS[@]}")
+          set -e
+          SDKMANAGER_STATUS="${pipeline_status[1]:-1}"
+          if [ "$SDKMANAGER_STATUS" -ne 0 ]; then
+            echo "sdkmanager --licenses failed with exit code $SDKMANAGER_STATUS"
+            exit "$SDKMANAGER_STATUS"
+          fi
           sdkmanager "platform-tools" "platforms;android-$COMPILE_SDK"
 
       - name: Build debug APK
