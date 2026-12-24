@@ -53,6 +53,17 @@ jobs:
               cp MOY_ROST_4_6_0.tar.xz "$ARCHIVE"
             elif [ -d .upload/MOY_ROST_4_6_0 ]; then
               cat .upload/MOY_ROST_4_6_0/part-* | base64 --decode > "$ARCHIVE"
+              EXPECTED_SHA="$(cat .upload/MOY_ROST_4_6_0/SHA256SUMS)"
+              if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+                echo "Uploaded SHA256SUMS manifest is missing or malformed."
+                exit 1
+              fi
+              ACTUAL_SHA="$(sha256sum "$ARCHIVE" | cut -d' ' -f1)"
+              if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
+                echo "Archive SHA-256 mismatch: expected $EXPECTED_SHA, got $ACTUAL_SHA"
+                exit 1
+              fi
+              echo "Archive SHA-256 verification: PASS"
             else
               echo "No project archive found."
               exit 1
