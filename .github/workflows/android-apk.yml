@@ -6,7 +6,9 @@ on:
     branches: [main]
     paths:
       - 'MOY_ROST_4_6_0.tar.xz'
+      - 'MOY_ROST_4_6_0.tar.xz.sha256'
       - '.upload/MOY_ROST_4_6_0/part-*'
+      - '.upload/MOY_ROST_4_6_0/SHA256SUMS'
 
 permissions:
   contents: write
@@ -51,6 +53,22 @@ jobs:
             ARCHIVE="$RUNNER_TEMP/MOY_ROST_4_6_0.tar.xz"
             if [ -f MOY_ROST_4_6_0.tar.xz ]; then
               cp MOY_ROST_4_6_0.tar.xz "$ARCHIVE"
+              CHECKSUM_FILE="MOY_ROST_4_6_0.tar.xz.sha256"
+              if [ ! -f "$CHECKSUM_FILE" ]; then
+                echo "Root archive checksum file is missing: $CHECKSUM_FILE"
+                exit 1
+              fi
+              EXPECTED_SHA="$(awk 'NR == 1 {print $1}' "$CHECKSUM_FILE")"
+              if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+                echo "Root archive SHA-256 manifest is missing or malformed."
+                exit 1
+              fi
+              ACTUAL_SHA="$(sha256sum "$ARCHIVE" | cut -d' ' -f1)"
+              if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
+                echo "Root archive SHA-256 mismatch: expected $EXPECTED_SHA, got $ACTUAL_SHA"
+                exit 1
+              fi
+              echo "Root archive SHA-256 verification: PASS"
             elif [ -d .upload/MOY_ROST_4_6_0 ]; then
               cat .upload/MOY_ROST_4_6_0/part-* | base64 --decode > "$ARCHIVE"
               EXPECTED_SHA="$(cat .upload/MOY_ROST_4_6_0/SHA256SUMS)"
