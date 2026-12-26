@@ -4,9 +4,10 @@ Offline-first приложение для саморазвития, дневни
 
 ## Android APK через GitHub Actions
 
-1. Скачайте архив `MOY_ROST_4_6_0.tar.xz` из файлов проекта.
+1. Скачайте архив `MOY_ROST_4_6_0.tar.xz` и файл `MOY_ROST_4_6_0.tar.xz.sha256` из комплекта версии 4.6.0.
 2. Откройте страницу загрузки: https://github.com/Naruto334692/MOY_ROST/upload/main
-3. Загрузите архив **в корень репозитория** и подтвердите commit в ветке `main`.
+3. Загрузите **оба файла** в корень репозитория одним commit в ветке `main`. Workflow проверит SHA-256 до распаковки.
+4. Альтернативно используйте `upload_moyrost_archive_to_github.py` из комплекта v4: он загружает части архива и обязательный `SHA256SUMS` манифест одним коммитом.
 4. GitHub Actions автоматически распакует архив, выполнит JS/Python-тесты, соберёт Android Debug APK и опубликует артефакт с SHA-256.
 
 Откройте **Actions → Build Android APK**, выберите последний запуск и скачайте артефакт `moy-rost-4.6.0-android-debug`.
