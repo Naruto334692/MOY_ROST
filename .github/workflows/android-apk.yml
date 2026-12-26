@@ -124,6 +124,11 @@ jobs:
             exit 1
           fi
           echo "Gradle wrapper: $GRADLE_URL"
+          if ! grep -Fq "classpath 'com.android.tools.build:gradle:9.4.1'" android/build.gradle; then
+            echo "Expected Android Gradle Plugin 9.4.1 for Capacitor 9.2.0."
+            exit 1
+          fi
+          echo "Android Gradle Plugin: 9.4.1"
           java -version
           chmod +x android/gradlew
           android/gradlew --version
